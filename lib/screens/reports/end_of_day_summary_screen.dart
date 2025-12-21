@@ -13,12 +13,14 @@ class EndOfDaySummaryScreen extends StatefulWidget {
 class _EndOfDaySummaryScreenState extends State<EndOfDaySummaryScreen> {
   DateTime _selectedDate = DateTime.now();
   final _dateFormat = intl.DateFormat('yyyy-MM-dd');
-  final _dayFormat = intl.DateFormat('EEEE', 'ar');
 
   @override
   void initState() {
     super.initState();
-    _loadData();
+    // Use addPostFrameCallback to avoid calling setState during build
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _loadData();
+    });
   }
 
   Future<void> _loadData() async {
@@ -97,7 +99,7 @@ class _EndOfDaySummaryScreenState extends State<EndOfDaySummaryScreen> {
                                 ),
                               ),
                               Text(
-                                _dayFormat.format(_selectedDate),
+                                '${_selectedDate.day}/${_selectedDate.month}/${_selectedDate.year}',
                                 style: const TextStyle(
                                   color: Colors.white70,
                                   fontSize: 14,

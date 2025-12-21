@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import '../database/database_helper.dart';
 import '../models/expense.dart';
 import '../repositories/ExpenseService.dart';
 
@@ -103,10 +102,12 @@ class ExpenseProvider with ChangeNotifier {
   /// Delete an expense
   Future<bool> deleteExpense(int id) async {
     try {
-      final db = await DatabaseHelper.instance.database;
-      await db.delete('Expenses', where: 'Id = ?', whereArgs: [id]);
-      await loadExpenses();
-      return true;
+      final rowsDeleted = await _expenseService.deleteExpense(id);
+      if (rowsDeleted > 0) {
+        await loadExpenses();
+        return true;
+      }
+      return false;
     } catch (e) {
       _error = e.toString();
       notifyListeners();

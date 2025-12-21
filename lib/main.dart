@@ -7,11 +7,16 @@ import 'providers/purchase_provider.dart';
 import 'package:pos_cashier/providers/product_provider.dart';
 import 'package:pos_cashier/providers/report_provider.dart';
 import 'screens/home_screen.dart';
+import 'package:intl/date_symbol_data_local.dart';
 
 // نقطة البداية للتطبيق
 void main() async {
   // تهيئة Flutter
   WidgetsFlutterBinding.ensureInitialized();
+
+  // تهيئة تنسيق التاريخ للغة العربية والإنجليزية
+  await initializeDateFormatting('ar', null);
+  await initializeDateFormatting('en', null);
 
   // تهيئة قاعدة البيانات
   await DatabaseHelper.instance.database;

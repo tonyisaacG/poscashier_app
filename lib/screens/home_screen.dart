@@ -6,6 +6,7 @@ import 'expenses/expense_list_screen.dart';
 import 'products/products_screen.dart';
 import 'reports/reports_screen.dart';
 import 'sales/sales_screen.dart';
+import 'settings/settings_screen.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -100,7 +101,10 @@ class _HomeScreenState extends State<HomeScreen> {
                       title: 'الإعدادات',
                       color: Colors.grey,
                       onTap: () {
-                        // TODO: Navigate to settings
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute(builder: (_) => const SettingsScreen()),
+                        );
                       },
                     ),
                   ],

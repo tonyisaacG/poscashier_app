@@ -78,7 +78,7 @@ class ReportService {
   Future<List<Map<String, dynamic>>> getTopSellingProducts({DateTime? startDate, DateTime? endDate}) async {
     final db = await _dbHelper.database;
     
-    final whereClause = StringBuffer('WHERE s.Type = "Sale"');
+    final whereClause = StringBuffer("WHERE s.Type = 'Sale'");
     final args = <String>[];
 
     if (startDate != null) {
@@ -93,10 +93,10 @@ class ReportService {
     final result = await db.rawQuery('''
       SELECT 
         p.Id,
-        p.Name,
+        p.Name as productName,
         p.Barcode,
         SUM(sd.Quantity) as totalQuantity,
-        SUM(sd.Quantity * sd.Price) as totalSales
+        SUM(sd.Quantity * sd.Price) as totalRevenue
       FROM SaleDetails sd
       JOIN Sales s ON sd.SaleId = s.Id
       JOIN Products p ON sd.ProductId = p.Id
@@ -234,10 +234,10 @@ class ReportService {
     final result = await db.rawQuery('''
       SELECT 
         date(s.Date) as date,
-        COUNT(DISTINCT s.Id) as totalSales,
-        SUM(s.TotalAmount - s.Discount) as totalAmount,
+        COUNT(DISTINCT s.Id) as salesCount,
+        SUM(s.TotalAmount - s.Discount) as totalSales,
         SUM(sd.Quantity * p.CostPrice) as totalCost,
-        SUM((s.TotalAmount - s.Discount) - (sd.Quantity * p.CostPrice)) as profit
+        SUM((s.TotalAmount - s.Discount) - (sd.Quantity * p.CostPrice)) as totalProfit
       FROM Sales s
       JOIN SaleDetails sd ON s.Id = sd.SaleId
       JOIN Products p ON sd.ProductId = p.Id
@@ -259,17 +259,17 @@ class ReportService {
         p.Id as productId,
         p.Name as productName,
         p.Barcode,
-        SUM(sd.Quantity) as quantitySold,
-        SUM(sd.Quantity * sd.Price) as totalSales,
+        SUM(sd.Quantity) as totalQuantity,
+        SUM(sd.Quantity * sd.Price) as totalRevenue,
         SUM(sd.Quantity * p.CostPrice) as totalCost,
-        SUM((sd.Quantity * sd.Price) - (sd.Quantity * p.CostPrice)) as profit
+        SUM((sd.Quantity * sd.Price) - (sd.Quantity * p.CostPrice)) as totalProfit
       FROM SaleDetails sd
       JOIN Sales s ON sd.SaleId = s.Id
       JOIN Products p ON sd.ProductId = p.Id
       WHERE date(s.Date) BETWEEN date(?) AND date(?)
         AND s.Type = 'Sale'
       GROUP BY p.Id
-      ORDER BY quantitySold DESC
+      ORDER BY totalQuantity DESC
     ''', [startDate.toIso8601String().split('T')[0], endDate.toIso8601String().split('T')[0]]);
     
     return List<Map<String, dynamic>>.from(result);
@@ -322,8 +322,8 @@ class ReportService {
     final result = await db.rawQuery('''
       SELECT 
         date(Date) as date,
-        COUNT(*) as totalPurchases,
-        SUM(TotalAmount) as totalAmount,
+        COUNT(*) as purchaseCount,
+        SUM(TotalAmount) as totalPurchases,
         SUM(TotalAmount - RemainingAmount) as totalPaid,
         SUM(RemainingAmount) as totalDue
       FROM Purchases
