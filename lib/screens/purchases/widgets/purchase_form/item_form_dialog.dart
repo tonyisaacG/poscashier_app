@@ -26,6 +26,8 @@ class _ItemFormDialogState extends State<ItemFormDialog> {
   final _formKey = GlobalKey<FormState>();
   final _quantityController = TextEditingController();
   final _priceController = TextEditingController();
+  final _searchController = TextEditingController();
+  List<Product> _filteredProducts = [];
   Product? _selectedProduct;
   List<Product> _availableProducts = [];
   bool _isLoading = true;
@@ -47,6 +49,7 @@ class _ItemFormDialogState extends State<ItemFormDialog> {
   void dispose() {
     _quantityController.dispose();
     _priceController.dispose();
+    _searchController.dispose();
     super.dispose();
   }
 
@@ -54,12 +57,15 @@ class _ItemFormDialogState extends State<ItemFormDialog> {
     final productProvider = context.read<ProductProvider>();
     await productProvider.loadProducts();
 
+    if (!mounted) return;
+
     setState(() {
       _availableProducts = productProvider.products
           .where((product) =>
               widget.excludedProductIds == null ||
               !widget.excludedProductIds!.contains(product.id))
           .toList();
+      _filteredProducts = List.from(_availableProducts);
 
       if (widget.initialItem != null) {
         _selectedProduct =
@@ -73,9 +79,37 @@ class _ItemFormDialogState extends State<ItemFormDialog> {
     });
   }
 
+  void _filterProducts(String query) {
+    setState(() {
+      if (query.isEmpty) {
+        _filteredProducts = List.from(_availableProducts);
+      } else {
+        _filteredProducts = _availableProducts
+            .where((p) =>
+                p.name.toLowerCase().contains(query.toLowerCase()) ||
+                p.barcode.toLowerCase().contains(query.toLowerCase()))
+            .toList();
+      }
+      
+      // If selected product is not in filtered list, it's okay, 
+      // but if we want to auto-select the first match:
+      /*
+      if (_filteredProducts.isNotEmpty && (_selectedProduct == null || !_filteredProducts.contains(_selectedProduct))) {
+        _selectedProduct = _filteredProducts.first;
+        _updatePriceFromProduct();
+      }
+      */
+    });
+  }
+
   void _updatePriceFromProduct() {
-    if (_selectedProduct != null && _priceController.text.isEmpty) {
-      _priceController.text = _selectedProduct!.costPrice.toString();
+    if (_selectedProduct != null) {
+      double cost = _selectedProduct!.costPrice;
+      if (cost == cost.toInt()) {
+        _priceController.text = cost.toInt().toString();
+      } else {
+        _priceController.text = cost.toString();
+      }
     }
   }
 
@@ -118,30 +152,46 @@ class _ItemFormDialogState extends State<ItemFormDialog> {
       title: Text(widget.isReturn ? 'إضافة منتج مرتجع' : 'إضافة منتج'),
       content: _isLoading
           ? const Center(child: CircularProgressIndicator())
-          : SingleChildScrollView(
-              child: Form(
-                key: _formKey,
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    DropdownButtonFormField<Product>(
-                      value: _selectedProduct,
-                      decoration: const InputDecoration(
-                        labelText: 'المنتج',
-                        border: OutlineInputBorder(),
+          : SizedBox(
+              width: double.maxFinite,
+              child: SingleChildScrollView(
+                child: Form(
+                  key: _formKey,
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      TextFormField(
+                        controller: _searchController,
+                        decoration: const InputDecoration(
+                          labelText: 'بحث عن منتج...',
+                          prefixIcon: Icon(Icons.search),
+                          border: OutlineInputBorder(),
+                        ),
+                        onChanged: _filterProducts,
                       ),
-                      items: _availableProducts.map((product) {
-                        return DropdownMenuItem<Product>(
-                          value: product,
-                          child: Text(
-                              '${product.name} (${product.barcode ?? 'لا يوجد باركود'})'),
-                        );
-                      }).toList(),
-                      onChanged: _onProductSelected,
-                      validator: (value) =>
-                          value == null ? 'الرجاء اختيار منتج' : null,
-                    ),
+                      const SizedBox(height: 12),
+                      DropdownButtonFormField<Product>(
+                        value: _filteredProducts.contains(_selectedProduct) 
+                            ? _selectedProduct 
+                            : (_filteredProducts.isNotEmpty ? _filteredProducts.first : null),
+                        decoration: const InputDecoration(
+                          labelText: 'المنتج المختار',
+                          border: OutlineInputBorder(),
+                        ),
+                        items: _filteredProducts.map((product) {
+                          return DropdownMenuItem<Product>(
+                            value: product,
+                            child: Text(
+                                '${product.name} (${product.barcode})'),
+                          );
+                        }).toList(),
+                        onChanged: (product) {
+                          _onProductSelected(product);
+                        },
+                        validator: (value) =>
+                            value == null ? 'الرجاء اختيار منتج' : null,
+                      ),
                     const SizedBox(height: 16),
                     TextFormField(
                       controller: _quantityController,
@@ -149,7 +199,7 @@ class _ItemFormDialogState extends State<ItemFormDialog> {
                         labelText: 'الكمية',
                         border: OutlineInputBorder(),
                       ),
-                      keyboardType: TextInputType.number,
+                      keyboardType: const TextInputType.numberWithOptions(decimal: true),
                       validator: (value) {
                         if (value == null || value.isEmpty) {
                           return 'الرجاء إدخال الكمية';
@@ -171,7 +221,7 @@ class _ItemFormDialogState extends State<ItemFormDialog> {
                         labelText: 'سعر الشراء',
                         border: OutlineInputBorder(),
                       ),
-                      keyboardType: TextInputType.number,
+                      keyboardType: const TextInputType.numberWithOptions(decimal: true),
                       validator: (value) {
                         if (value == null || value.isEmpty) {
                           return 'الرجاء إدخال السعر';
@@ -187,6 +237,7 @@ class _ItemFormDialogState extends State<ItemFormDialog> {
                 ),
               ),
             ),
+          ),
       actions: [
         TextButton(
           onPressed: () => Navigator.of(context).pop(),

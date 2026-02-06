@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../../../../models/purchase.dart';
 import '../../../../../providers/product_provider.dart';
+import '../../../../../utils/format_utils.dart';
 
 class PurchaseItemsList extends StatelessWidget {
   final List<PurchaseDetail> items;
@@ -82,7 +83,7 @@ class PurchaseItemsList extends StatelessWidget {
                       ),
                       title: Text(product?.name ?? 'منتج غير معروف'),
                       subtitle: Text(
-                        '${item.quantity} × ${item.price.toStringAsFixed(2)} = ${item.total.toStringAsFixed(2)} ج.م',
+                        '${item.quantity} × ${FormatUtils.toDouble(item.price).toStringAsFixed(2)} = ${FormatUtils.formatCurrency(item.total)}',
                       ),
                       trailing: Row(
                         mainAxisSize: MainAxisSize.min,

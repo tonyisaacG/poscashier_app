@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:pos_cashier/repositories/report_service.dart';
 import 'package:pos_cashier/database/database_helper.dart';
 import 'package:intl/intl.dart' as intl;
+import 'package:pos_cashier/services/app_logger.dart';
 
 class ReportProvider with ChangeNotifier {
   final ReportService _reportService;
@@ -156,11 +157,9 @@ class ReportProvider with ChangeNotifier {
         ),
       ]);
       _error = null;
-    } catch (e) {
+    } catch (e, stack) {
       _error = 'Failed to load reports: $e';
-      if (kDebugMode) {
-        print(_error);
-      }
+      AppLogger.error('Failed to load all reports', e, stack);
     } finally {
       _setLoading(false);
     }
@@ -173,11 +172,9 @@ class ReportProvider with ChangeNotifier {
       _dailyOverview =
           await _reportService.getDailyOverview(date ?? DateTime.now());
       _error = null;
-    } catch (e) {
+    } catch (e, stack) {
       _error = 'Failed to load daily overview: $e';
-      if (kDebugMode) {
-        print(_error);
-      }
+      AppLogger.error('Failed to load daily overview', e, stack);
     } finally {
       _setLoading(false);
     }

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../../../utils/format_utils.dart';
 
 class PurchaseSummary extends StatelessWidget {
   final double subtotal;
@@ -48,7 +49,7 @@ class PurchaseSummary extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 16),
-            _buildSummaryRow('المجموع', _formatCurrency(subtotal)),
+            _buildSummaryRow('المجموع', FormatUtils.formatCurrency(subtotal)),
             const SizedBox(height: 8),
             Row(
               children: [
@@ -60,14 +61,14 @@ class PurchaseSummary extends StatelessWidget {
                       labelText: 'الخصم',
                       prefixIcon: Icon(Icons.discount_outlined),
                     ),
-                    keyboardType: TextInputType.number,
+                    keyboardType: const TextInputType.numberWithOptions(decimal: true),
                     onChanged: onDiscountChanged,
                   ),
                 ),
                 const SizedBox(width: 16),
                 Expanded(
                   child: Text(
-                    _formatCurrency(discount),
+                    FormatUtils.formatCurrency(discount),
                     style: const TextStyle(
                       fontSize: 16,
                       fontWeight: FontWeight.bold,
@@ -80,7 +81,7 @@ class PurchaseSummary extends StatelessWidget {
             const Divider(height: 32),
             _buildSummaryRow(
               'الإجمالي',
-              _formatCurrency(total),
+              FormatUtils.formatCurrency(total),
               isTotal: true,
             ),
             const SizedBox(height: 8),
@@ -91,13 +92,13 @@ class PurchaseSummary extends StatelessWidget {
                   labelText: isReturn ? 'المبلغ المسترد' : 'المبلغ المدفوع',
                   prefixIcon: const Icon(Icons.payment),
                 ),
-                keyboardType: TextInputType.number,
+                keyboardType: const TextInputType.numberWithOptions(decimal: true),
                 onChanged: onPaidAmountChanged,
               ),
               const SizedBox(height: 8),
               _buildSummaryRow(
                 isReturn ? 'المتبقي للعميل' : 'المتبقي',
-                _formatCurrency(remaining),
+                FormatUtils.formatCurrency(remaining),
                 valueColor: remaining > 0 ? Colors.red : Colors.green,
               ),
               const SizedBox(height: 16),
@@ -116,7 +117,7 @@ class PurchaseSummary extends StatelessWidget {
             ] else
               _buildSummaryRow(
                 isReturn ? 'المبلغ المسترد' : 'المبلغ المدفوع',
-                _formatCurrency(paidAmount),
+                FormatUtils.formatCurrency(paidAmount),
                 valueColor: Colors.green,
               ),
           ],
@@ -153,7 +154,5 @@ class PurchaseSummary extends StatelessWidget {
     );
   }
 
-  String _formatCurrency(double value) {
-    return '${value.toStringAsFixed(2)} ج.م';
-  }
+  // Removed local _formatCurrency in favor of FormatUtils.formatCurrency
 }

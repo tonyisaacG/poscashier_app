@@ -70,7 +70,7 @@ class _AddPaymentDialogState extends State<AddPaymentDialog> {
                 const SizedBox(height: 16),
                 TextFormField(
                   controller: _amountController,
-                  keyboardType: TextInputType.number,
+                  keyboardType: const TextInputType.numberWithOptions(decimal: true),
                   decoration: const InputDecoration(
                     labelText: 'المبلغ المدفوع',
                     border: OutlineInputBorder(),

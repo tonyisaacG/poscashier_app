@@ -9,6 +9,7 @@ import 'widgets/purchase_form/purchase_form_fields.dart';
 import 'widgets/purchase_form/purchase_items_list.dart';
 import 'widgets/purchase_form/purchase_summary.dart';
 import 'widgets/purchase_form/item_form_dialog.dart';
+import '../../widgets/common/barcode_scanner_screen.dart';
 
 class AddPurchaseScreen extends StatefulWidget {
   const AddPurchaseScreen({super.key});
@@ -47,7 +48,10 @@ class _AddPurchaseScreenState extends State<AddPurchaseScreen> {
     super.dispose();
   }
 
-  double get _subtotal => _items.fold(0, (sum, item) => sum + (item.quantity * item.price));
+  double get _subtotal {
+    final subtotal = _items.fold(0.0, (sum, item) => sum + (item.quantity * item.price));
+    return (subtotal.isNaN || subtotal.isInfinite) ? 0.0 : subtotal;
+  }
   double get _discount => double.tryParse(_discountController.text) ?? 0;
   double get _total => _subtotal - _discount;
   double get _paidAmount => double.tryParse(_paidAmountController.text) ?? 0;
@@ -93,6 +97,65 @@ class _AddPurchaseScreenState extends State<AddPurchaseScreen> {
         },
       ),
     );
+  }
+
+  Future<void> _scanProduct() async {
+    try {
+      final barcode = await Navigator.push<String>(
+        context,
+        MaterialPageRoute(builder: (context) => const BarcodeScannerScreen()),
+      );
+
+      if (!mounted) return;
+
+      if (barcode != null) {
+        final productProvider = context.read<ProductProvider>();
+        final product = await productProvider.getProductByBarcodeFromDB(barcode.trim());
+
+        if (!mounted) return;
+
+        if (product != null) {
+          final newItem = PurchaseDetail(
+            id: null,
+            purchaseId: null,
+            productId: product.id!,
+            productName: product.name,
+            productBarcode: product.barcode,
+            quantity: 1,
+            price: product.costPrice,
+          );
+
+          final existingIndex = _items.indexWhere((item) => item.productId == newItem.productId);
+          if (existingIndex >= 0) {
+            setState(() {
+              _items[existingIndex] = _items[existingIndex].copyWith(
+                quantity: _items[existingIndex].quantity + 1,
+              );
+            });
+          } else {
+            setState(() {
+              _items.add(newItem);
+            });
+          }
+        } else {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text('المنتج غير موجود'),
+              backgroundColor: Colors.orange,
+            ),
+          );
+        }
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('خطأ في المسح: $e'),
+            backgroundColor: Colors.red,
+          ),
+        );
+      }
+    }
   }
 
   Future<void> _submitForm() async {
@@ -157,6 +220,13 @@ class _AddPurchaseScreenState extends State<AddPurchaseScreen> {
     return Scaffold(
       appBar: AppBar(
         title: const Text('إضافة فاتورة شراء جديدة'),
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.qr_code_scanner),
+            onPressed: _scanProduct,
+            tooltip: 'مسح الباركود',
+          ),
+        ],
       ),
       body: _isLoading
           ? const Center(child: CircularProgressIndicator())

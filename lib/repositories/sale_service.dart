@@ -71,7 +71,23 @@ class SaleService {
         conflictAlgorithm: ConflictAlgorithm.replace,
       );
 
-      // 2. Insert sale details and update product quantities
+      // 2. Insert initial payment if any
+      final initialPaid = total - remaining;
+      if (initialPaid > 0.01) {
+        await txn.insert(
+          'SalePayments',
+          {
+            'SaleId': saleId,
+            'Amount': initialPaid,
+            'PaymentMethod': 'Cash', // Default method for initial payment
+            'Date': sale.date!.toIso8601String(),
+            'Notes': 'دفعة عند إنشاء الفاتورة',
+            'CreatedAt': DateTime.now().toIso8601String(),
+          },
+        );
+      }
+
+      // 3. Insert sale details and update product quantities
       if (sale.items != null) {
         for (var item in sale.items!) {
           await txn.insert(
@@ -93,13 +109,6 @@ class SaleService {
             WHERE Id = ?
           ''', [modifier * item.quantity, item.productId]);
         }
-
-        // 3. If this is a return, update original sale's returned quantities
-        // In schema, no returnedQuantity column exists, so we keep track via ReferenceId
-        if (sale.isReturn && sale.referenceId != null) {
-          // optional logic if you want to track returns
-          // could update a log table or handle business logic here
-        }
       }
 
       return saleId;
@@ -118,25 +127,21 @@ class SaleService {
     );
 
     if (saleMaps.isEmpty) return null;
+    final sale = Sale.fromMap(saleMaps.first);
 
     // 2. Get sale details
-    final detailsMaps = await db.query(
-      'SaleDetails',
-      where: 'SaleId = ?',
-      whereArgs: [id],
-    );
+    final items = await getSaleDetails(id);
 
     // 3. Get payments
-    final paymentMaps = await db.query(
-      'SalePayments',
-      where: 'SaleId = ?',
-      whereArgs: [id],
-      orderBy: 'Date DESC',
-    );
+    final payments = await getPaymentsForSale(id);
 
-    return Sale.fromMap(saleMaps.first).copyWith(
-      items: detailsMaps.map((e) => SaleDetail.fromMap(e)).toList(),
-      payments: paymentMaps.map((e) => SalePayment.fromMap(e)).toList(),
+    // Recalculate remaining amount based on payments
+    final totalPaid = payments.fold(0.0, (sum, p) => sum + p.amount);
+
+    return sale.copyWith(
+      items: items,
+      payments: payments,
+      remainingAmount: (sale.totalAmount ?? 0) - totalPaid,
     );
   }
 

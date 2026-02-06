@@ -177,7 +177,7 @@ class _AddSaleReturnScreenState extends State<AddSaleReturnScreen> {
             const SizedBox(height: 16),
             TextField(
               controller: qtyController,
-              keyboardType: TextInputType.number,
+              keyboardType: const TextInputType.numberWithOptions(decimal: true),
               decoration: const InputDecoration(
                 labelText: 'الكمية',
                 border: OutlineInputBorder(),
@@ -457,7 +457,7 @@ class _AddSaleReturnScreenState extends State<AddSaleReturnScreen> {
                                 Expanded(
                                   child: TextFormField(
                                     controller: _discountController,
-                                    keyboardType: TextInputType.number,
+                                    keyboardType: const TextInputType.numberWithOptions(decimal: true),
                                     decoration: const InputDecoration(
                                       labelText: 'الخصم',
                                       border: OutlineInputBorder(),
@@ -469,7 +469,7 @@ class _AddSaleReturnScreenState extends State<AddSaleReturnScreen> {
                                 Expanded(
                                   child: TextFormField(
                                     controller: _paidAmountController,
-                                    keyboardType: TextInputType.number,
+                                    keyboardType: const TextInputType.numberWithOptions(decimal: true),
                                     decoration: const InputDecoration(
                                       labelText: 'المبلغ المدفوع',
                                       border: OutlineInputBorder(),

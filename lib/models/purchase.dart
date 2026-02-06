@@ -94,8 +94,9 @@ class Purchase {
   // Calculate total amount from items
   double get totalAmount {
     if (items.isEmpty) return 0.0;
-    final subtotal = items.fold(0.0, (sum, item) => sum + item.total);
-    return subtotal - discount;
+    final subtotal = items.fold(0.0, (sum, item) => sum + (item.quantity * item.price));
+    final result = subtotal - discount;
+    return (result.isNaN || result.isInfinite) ? 0.0 : result;
   }
 
   // Get total amount before discount
@@ -118,12 +119,12 @@ class Purchase {
       supplierName: map['SupplierName'] ?? map['supplier_name'],
       supplierPhone: map['SupplierPhone'] ?? map['supplier_phone'],
       remainingAmount:
-          _toDouble(map['RemainingAmount'] ?? map['remaining_amount'] ?? 0.0),
+          _toDouble(map['RemainingAmount'] ?? map['remaining_amount']),
       paymentType: PaymentTypeExtension.fromString(
           map['PaymentType'] ?? map['payment_type'] ?? 'Cash'),
       notes: map['Notes'] ?? map['notes'],
       imagePath: map['ImagePath'] ?? map['image_path'],
-      discount: _toDouble(map['Discount'] ?? map['discount'] ?? 0.0),
+      discount: _toDouble(map['Discount'] ?? map['discount']),
       createdAt:
           map['CreatedAt'] != null ? DateTime.parse(map['CreatedAt']) : null,
     );
@@ -229,13 +230,21 @@ class PurchaseDetail {
     return PurchaseDetail(
       id: map['Id'] as int?,
       purchaseId: map['PurchaseId'] as int?,
-      productId: map['ProductId'] as int,
-      productName: map['ProductName'] as String? ?? 'Unknown Product',
+      productId: (map['ProductId'] as int?) ?? 0,
+      productName: map['ProductName'] as String? ?? 'منتج غير معروف',
       productBarcode: map['ProductBarcode'] as String?,
-      quantity: (map['Quantity'] as num).toDouble(),
-      price: (map['Price'] as num).toDouble(),
+      quantity: _toDouble(map['Quantity']),
+      price: _toDouble(map['Price']),
       notes: map['Notes'] as String?,
     );
+  }
+
+  static double _toDouble(dynamic value) {
+    if (value == null) return 0.0;
+    if (value is int) return value.toDouble();
+    if (value is double) return value;
+    if (value is String) return double.tryParse(value) ?? 0.0;
+    return 0.0;
   }
 
   // To Database Map

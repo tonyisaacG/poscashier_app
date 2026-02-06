@@ -89,7 +89,7 @@ class PurchaseReturnSummary extends StatelessWidget {
         border: OutlineInputBorder(),
         prefixIcon: Icon(Icons.discount),
       ),
-      keyboardType: TextInputType.number,
+      keyboardType: const TextInputType.numberWithOptions(decimal: true),
       onChanged: onDiscountChanged,
     );
   }
@@ -102,7 +102,7 @@ class PurchaseReturnSummary extends StatelessWidget {
         border: OutlineInputBorder(),
         prefixIcon: Icon(Icons.payment),
       ),
-      keyboardType: TextInputType.number,
+      keyboardType: const TextInputType.numberWithOptions(decimal: true),
       onChanged: onPaidAmountChanged,
     );
   }

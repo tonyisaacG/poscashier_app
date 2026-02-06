@@ -57,7 +57,7 @@ class _ReturnItemDialogState extends State<ReturnItemDialog> {
               const SizedBox(height: 16),
               TextFormField(
                 controller: _quantityController,
-                keyboardType: TextInputType.number,
+                keyboardType: const TextInputType.numberWithOptions(decimal: true),
                 decoration: const InputDecoration(
                   labelText: 'الكمية',
                   border: OutlineInputBorder(),
@@ -79,7 +79,7 @@ class _ReturnItemDialogState extends State<ReturnItemDialog> {
               const SizedBox(height: 16),
               TextFormField(
                 controller: _priceController,
-                keyboardType: TextInputType.number,
+                keyboardType: const TextInputType.numberWithOptions(decimal: true),
                 decoration: const InputDecoration(
                   labelText: 'سعر الوحدة',
                   border: OutlineInputBorder(),

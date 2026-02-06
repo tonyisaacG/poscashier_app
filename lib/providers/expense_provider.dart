@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../models/expense.dart';
 import '../repositories/ExpenseService.dart';
+import '../services/app_logger.dart';
 
 class ExpenseProvider with ChangeNotifier {
   final ExpenseService _expenseService = ExpenseService();
@@ -25,8 +26,9 @@ class ExpenseProvider with ChangeNotifier {
     try {
       _expenses = await _expenseService.getAllExpenses();
       _error = null;
-    } catch (e) {
+    } catch (e, stack) {
       _error = e.toString();
+      AppLogger.error('Failed to load expenses', e, stack);
       _expenses = [];
     } finally {
       _isLoading = false;
@@ -48,8 +50,9 @@ class ExpenseProvider with ChangeNotifier {
       _isLoading = false;
       notifyListeners();
       return stats;
-    } catch (e) {
+    } catch (e, stack) {
       _error = e.toString();
+      AppLogger.error('Failed to get expense stats', e, stack);
       _isLoading = false;
       notifyListeners();
       rethrow;
@@ -72,8 +75,9 @@ class ExpenseProvider with ChangeNotifier {
         return newExpense;
       }
       return null;
-    } catch (e) {
+    } catch (e, stack) {
       _error = e.toString();
+      AppLogger.error('Failed to create expense', e, stack);
       notifyListeners();
       return null;
     }

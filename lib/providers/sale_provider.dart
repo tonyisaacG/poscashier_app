@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import '../models/sale.dart';
 import '../repositories/sale_service.dart';
+import '../services/app_logger.dart';
 
 class SaleProvider with ChangeNotifier {
   final SaleService _saleService = SaleService();
@@ -33,8 +34,9 @@ class SaleProvider with ChangeNotifier {
       _currentSale = sale;
       notifyListeners();
       return sale;
-    } catch (e) {
+    } catch (e, stack) {
       _error = 'Failed to load sale: $e';
+      AppLogger.error(_error!, e, stack);
       notifyListeners();
       rethrow;
     } finally {
@@ -87,9 +89,9 @@ class SaleProvider with ChangeNotifier {
         _sales = salesList;
         _returnSales = returnList;
       }
-    } catch (e) {
+    } catch (e, stack) {
       _error = 'فشل تحميل المبيعات: $e';
-      debugPrint('Error loading sales: $e');
+      AppLogger.error('Error loading sales', e, stack);
     } finally {
       _isLoading = false;
       notifyListeners();
@@ -109,9 +111,9 @@ class SaleProvider with ChangeNotifier {
       } else {
         _error = 'لم يتم العثور على الفاتورة';
       }
-    } catch (e) {
+    } catch (e, stack) {
       _error = 'فشل تحميل تفاصيل الفاتورة: $e';
-      debugPrint('Error loading sale: $e');
+      AppLogger.error('Error loading sale by ID', e, stack);
     } finally {
       _isLoading = false;
       notifyListeners();

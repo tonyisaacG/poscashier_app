@@ -162,7 +162,7 @@ class _AddPaymentDialogState extends State<AddPaymentDialog> {
                   prefixIcon: Icon(Icons.attach_money),
                   border: OutlineInputBorder(),
                 ),
-                keyboardType: TextInputType.number,
+                keyboardType: const TextInputType.numberWithOptions(decimal: true),
                 validator: (value) {
                   if (value == null || value.isEmpty) {
                     return 'الرجاء إدخال المبلغ';

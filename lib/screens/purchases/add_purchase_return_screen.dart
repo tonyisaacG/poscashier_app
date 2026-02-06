@@ -48,8 +48,10 @@ class _AddPurchaseReturnScreenState extends State<AddPurchaseReturnScreen> {
     super.dispose();
   }
 
-  double get _subtotal => _returnItems.fold(
-      0, (sum, item) => sum + (item.quantity * item.price));
+  double get _subtotal {
+    final subtotal = _returnItems.fold(0.0, (sum, item) => sum + (item.quantity * item.price));
+    return (subtotal.isNaN || subtotal.isInfinite) ? 0.0 : subtotal;
+  }
   double get _discount => double.tryParse(_discountController.text) ?? 0;
   set _discount(double value) => _discountController.text = value.toStringAsFixed(2);
   double get _total => _subtotal - _discount;

@@ -8,6 +8,7 @@ import 'package:intl/intl.dart' as intl;
 import 'package:share_plus/share_plus.dart';
 import 'package:pos_cashier/models/sale.dart';
 import 'package:pos_cashier/providers/sale_provider.dart';
+import 'package:pos_cashier/services/file_storage_helper.dart';
 import 'package:pos_cashier/screens/sales/widgets/sale_list/sale_list_export.dart';
 import 'package:pos_cashier/screens/sales/add_sale_screen.dart';
 import 'package:pos_cashier/screens/sales/sale_details_screen.dart';
@@ -141,22 +142,22 @@ class _SalesScreenState extends State<SalesScreen>
         sheet.setColumnWidth(i, 18);
       }
 
-      final directory = await getApplicationDocumentsDirectory();
-      final timestamp = intl.DateFormat('yyyyMMdd_HHmmss').format(DateTime.now());
-      final fileName = isReturnsTab ? 'sale_returns_$timestamp.xlsx' : 'sales_$timestamp.xlsx';
-      final filePath = '${directory.path}/$fileName';
+      // Save file using FileStorageHelper
+      final baseFileName = isReturnsTab ? 'sale_returns' : 'sales';
+      final file = await FileStorageHelper.createExportFile(baseFileName, 'xlsx');
+      final filePath = file.path;
 
       final fileBytes = excel.save();
       if (fileBytes != null) {
-        final file = File(filePath);
         await file.writeAsBytes(fileBytes);
 
         if (mounted) {
+          final readablePath = await FileStorageHelper.getReadablePath();
           final shouldShare = await showDialog<bool>(
             context: context,
             builder: (context) => AlertDialog(
               title: const Text('تم التصدير بنجاح'),
-              content: Text('تم حفظ الملف في:\n$filePath'),
+              content: Text('تم حفظ الملف في:\n$readablePath/Exports'),
               actions: [
                 TextButton(
                   onPressed: () => Navigator.pop(context, false),

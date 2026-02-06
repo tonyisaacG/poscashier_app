@@ -2,6 +2,7 @@
 import 'package:flutter/foundation.dart';
 import '../database/database_helper.dart';
 import '../models/product.dart';
+import '../services/app_logger.dart';
 
 // مزود إدارة حالة المنتجات
 class ProductProvider with ChangeNotifier {
@@ -75,9 +76,9 @@ class ProductProvider with ChangeNotifier {
       // Refresh products list
       await loadProducts();
       return true;
-    } catch (e) {
+    } catch (e, stack) {
       _error = 'Error updating product quantity: $e';
-      print(_error);
+      AppLogger.error(_error!, e, stack);
       return false;
     }
   }
@@ -95,9 +96,9 @@ class ProductProvider with ChangeNotifier {
       );
       _products = data.map((item) => Product.fromMap(item)).toList();
       _error = null;
-    } catch (e) {
+    } catch (e, stack) {
       _error = 'خطأ في تحميل المنتجات: $e';
-      print(_error);
+      AppLogger.error(_error!, e, stack);
     }
 
     _isLoading = false;
@@ -126,9 +127,9 @@ class ProductProvider with ChangeNotifier {
       await db.insert('Products', product.toMap());
       await loadProducts();
       return true;
-    } catch (e) {
+    } catch (e, stack) {
       _error = 'خطأ في إضافة المنتج: $e';
-      print(_error);
+      AppLogger.error(_error!, e, stack);
       notifyListeners();
       return false;
     }

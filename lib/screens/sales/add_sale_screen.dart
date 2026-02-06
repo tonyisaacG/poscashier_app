@@ -5,6 +5,8 @@ import 'package:pos_cashier/models/sale.dart';
 import 'package:pos_cashier/providers/sale_provider.dart';
 import 'package:pos_cashier/screens/sales/widgets/sale_form/product_selector.dart';
 import 'package:pos_cashier/screens/sales/widgets/sale_form/sale_items_list.dart';
+import 'package:pos_cashier/providers/product_provider.dart';
+import 'package:pos_cashier/widgets/common/barcode_scanner_screen.dart';
 
 class AddSaleScreen extends StatefulWidget {
   final bool isReturn;
@@ -35,6 +37,9 @@ class _AddSaleScreenState extends State<AddSaleScreen> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      context.read<ProductProvider>().loadProducts();
+    });
     if (widget.isReturn && widget.originalSale != null) {
       _customerNameController.text = widget.originalSale!.customerName ?? '';
       _customerPhoneController.text = widget.originalSale!.customerPhone ?? '';
@@ -167,6 +172,36 @@ class _AddSaleScreenState extends State<AddSaleScreen> {
     }
   }
 
+  Future<void> _scanProduct() async {
+    final barcode = await Navigator.push<String>(
+      context,
+      MaterialPageRoute(builder: (context) => const BarcodeScannerScreen()),
+    );
+
+    if (barcode != null && mounted) {
+      final productProvider = context.read<ProductProvider>();
+      final product = await productProvider.getProductByBarcodeFromDB(barcode.trim());
+
+      if (product != null) {
+        _addItem(SaleDetail(
+          id: null,
+          saleId: null,
+          productId: product.id!,
+          productName: product.name,
+          quantity: 1,
+          price: product.salePrice,
+        ));
+      } else {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('المنتج غير موجود'),
+            backgroundColor: Colors.orange,
+          ),
+        );
+      }
+    }
+  }
+
   Future<bool> _onWillPop() async {
     if (_saleItems.isNotEmpty) {
       final shouldPop = await showDialog<bool>(
@@ -201,6 +236,11 @@ class _AddSaleScreenState extends State<AddSaleScreen> {
         appBar: AppBar(
           title: Text(widget.isReturn ? 'إضافة مرتجع مبيعات' : 'فاتورة مبيعات جديدة'),
           actions: [
+            IconButton(
+              icon: const Icon(Icons.qr_code_scanner),
+              onPressed: _scanProduct,
+              tooltip: 'مسح الباركود',
+            ),
             IconButton(
               icon: const Icon(Icons.save),
               onPressed: _isSubmitting ? null : _submit,
@@ -343,7 +383,7 @@ class _AddSaleScreenState extends State<AddSaleScreen> {
                               Expanded(
                                 child: TextFormField(
                                   controller: _discountController,
-                                  keyboardType: TextInputType.number,
+                                  keyboardType: const TextInputType.numberWithOptions(decimal: true),
                                   decoration: const InputDecoration(
                                     labelText: 'الخصم',
                                     border: OutlineInputBorder(),
@@ -358,7 +398,7 @@ class _AddSaleScreenState extends State<AddSaleScreen> {
                               Expanded(
                                 child: TextFormField(
                                   controller: _paidAmountController,
-                                  keyboardType: TextInputType.number,
+                                  keyboardType: const TextInputType.numberWithOptions(decimal: true),
                                   decoration: const InputDecoration(
                                     labelText: 'المبلغ المدفوع',
                                     border: OutlineInputBorder(),

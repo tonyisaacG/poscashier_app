@@ -46,7 +46,15 @@ class PurchaseService {
       throw Exception('Purchase with ID $id not found');
     }
 
-    return Purchase.fromMap(maps.first);
+    final purchase = Purchase.fromMap(maps.first);
+    final items = await getPurchaseDetails(id);
+    final payments = await getPurchasePayments(id);
+
+    return purchase.copyWith(
+      items: items,
+      remainingAmount: (purchase.totalAmount ?? 0) -
+          payments.fold(0.0, (sum, p) => sum + p.amount),
+    );
   }
 
   /// Add a new purchase
@@ -240,8 +248,9 @@ class PurchaseService {
       if (initialPayment < 0) {
         throw Exception('المبلغ المدفوع لا يمكن أن يكون سالباً');
       }
-      if (initialPayment > purchase.totalAmount!) {
-        throw Exception('المبلغ المدفوع أكبر من إجمالي الفاتورة');
+      final purchaseTotal = purchase.totalAmount;
+      if (initialPayment > purchaseTotal + 0.01) { // Allowing small floating point difference
+        throw Exception('المبلغ المدفوع (${initialPayment.toStringAsFixed(2)}) أكبر من إجمالي الفاتورة (${purchaseTotal.toStringAsFixed(2)})');
       }
     }
 
@@ -282,31 +291,46 @@ class PurchaseService {
           print(
               'Processing product ${detail.productId}: Quantity ${detail.quantity}');
 
-          // Update product quantity based on purchase type
           if (purchase.type == PurchaseType.Purchase) {
-            // Normal purchase: INCREASE inventory quantity
-            print('INCREASING inventory by ${detail.quantity}');
+            // Normal purchase: INCREASE inventory quantity and update cost price using Average Cost
+            print('=== UPDATING PRODUCT ${detail.productId} ===');
+            
+            final productResult = await txn.query(
+              'Products',
+              where: 'Id = ?',
+              whereArgs: [detail.productId],
+              columns: ['Quantity', 'CostPrice', 'Name'],
+            );
 
-            final rowsUpdated = await txn.rawUpdate('''
+            if (productResult.isEmpty) {
+              throw Exception('المنتج ${detail.productName ?? detail.productId} غير موجود في قاعدة البيانات');
+            }
+
+            final currentQty = _toDouble(productResult.first['Quantity']);
+            final currentCost = _toDouble(productResult.first['CostPrice']);
+            final newQty = detail.quantity;
+            final newPrice = detail.price;
+
+            double averageCost;
+            if (currentQty + newQty > 0) {
+              averageCost = ((currentQty * currentCost) + (newQty * newPrice)) / (currentQty + newQty);
+            } else {
+              averageCost = newPrice;
+            }
+
+            print('Average Cost Calc: (($currentQty * $currentCost) + ($newQty * $newPrice)) / ($currentQty + $newQty) = $averageCost');
+
+            await txn.rawUpdate('''
               UPDATE Products 
               SET Quantity = Quantity + ?,
                   CostPrice = ?,
                   UpdatedAt = CURRENT_TIMESTAMP
               WHERE Id = ?
-            ''', [detail.quantity, detail.price, detail.productId]);
-
-            if (rowsUpdated == 0) {
-              throw Exception(
-                  'المنتج ${detail.productName ?? detail.productId} غير موجود في قاعدة البيانات');
-            }
-
-            print(
-                'Product ${detail.productId} quantity increased successfully');
+            ''', [detail.quantity, averageCost, detail.productId]);
           } else if (purchase.type == PurchaseType.ReturnPurchase) {
             // Return purchase: DECREASE inventory quantity
             print('DECREASING inventory by ${detail.quantity}');
 
-            // First check current quantity
             final productResult = await txn.query(
               'Products',
               where: 'Id = ?',
@@ -315,15 +339,11 @@ class PurchaseService {
             );
 
             if (productResult.isEmpty) {
-              throw Exception(
-                  'المنتج ${detail.productName ?? detail.productId} غير موجود');
+              throw Exception('المنتج ${detail.productName ?? detail.productId} غير موجود');
             }
 
             final currentQuantity = _toDouble(productResult.first['Quantity']);
             final productName = productResult.first['Name'] as String?;
-
-            print(
-                'Current quantity: $currentQuantity, Returning: ${detail.quantity}');
 
             if (currentQuantity < detail.quantity) {
               throw Exception(
@@ -332,20 +352,12 @@ class PurchaseService {
                   'لا يمكن إرجاع ${detail.quantity.toStringAsFixed(2)}');
             }
 
-            final rowsUpdated = await txn.rawUpdate('''
+            await txn.rawUpdate('''
               UPDATE Products 
               SET Quantity = Quantity - ?,
                   UpdatedAt = CURRENT_TIMESTAMP
               WHERE Id = ?
             ''', [detail.quantity, detail.productId]);
-
-            if (rowsUpdated == 0) {
-              throw Exception(
-                  'فشل تحديث المنتج ${detail.productName ?? detail.productId}');
-            }
-
-            print(
-                'Product ${detail.productId} quantity decreased successfully');
           }
         }
 
@@ -357,8 +369,7 @@ class PurchaseService {
             'PurchasePayments',
             {
               'PurchaseId': newPurchaseId,
-              'Date': purchase.date?.toIso8601String() ??
-                  DateTime.now().toIso8601String(),
+              'Date': purchase.date.toIso8601String(),
               'Amount': initialPayment,
               'PaymentMethod': paymentMethod ?? 'Cash',
               'Notes': 'دفعة عند الإنشاء',
@@ -367,16 +378,16 @@ class PurchaseService {
             conflictAlgorithm: ConflictAlgorithm.abort,
           );
 
-          // Update purchase with correct remaining amount and payment type
-          final newRemaining = purchase.totalAmount! - initialPayment;
+          final purchaseTotal = purchase.totalAmount;
+          final newRemaining = purchaseTotal - initialPayment;
           String newPaymentType;
 
           if (newRemaining <= 0.01) {
-            newPaymentType = 'Cash'; // Fully paid
-          } else if (newRemaining < purchase.totalAmount! - 0.01) {
-            newPaymentType = 'Partial'; // Partially paid
+            newPaymentType = 'Cash';
+          } else if (newRemaining < purchaseTotal - 0.01) {
+            newPaymentType = 'Partial';
           } else {
-            newPaymentType = 'Credit'; // Not paid yet
+            newPaymentType = 'Credit';
           }
 
           await txn.update(
@@ -388,9 +399,6 @@ class PurchaseService {
             where: 'Id = ?',
             whereArgs: [newPurchaseId],
           );
-
-          print(
-              'Initial payment added. New Remaining: $newRemaining, Payment Type: $newPaymentType');
         }
 
         print('=== Transaction Completed Successfully ===');
@@ -445,7 +453,7 @@ class PurchaseService {
         print('Remaining Amount: $remainingAmount');
         print('Current Payment Type: $paymentType');
 
-        if (amount > remainingAmount && totalAmount < amount) {
+        if (amount > remainingAmount + 0.01) { // Allowing small floating point difference
           throw Exception(
               'المبلغ ($amount) أكبر من المتبقي (${remainingAmount.toStringAsFixed(2)})');
         }

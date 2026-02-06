@@ -3,6 +3,7 @@ import 'package:flutter/foundation.dart';
 import '../models/purchase.dart';
 import '../models/purchase_stats.dart';
 import '../repositories/PurchaseService.dart';
+import '../services/app_logger.dart';
 
 class PurchaseProvider with ChangeNotifier {
   final PurchaseService _purchaseService = PurchaseService();
@@ -66,13 +67,11 @@ class PurchaseProvider with ChangeNotifier {
 
     try {
       return await action();
-    } catch (e) {
+    } catch (e, stack) {
       _error = errorMessage != null
           ? '$errorMessage: ${e.toString()}'
           : e.toString();
-      if (kDebugMode) {
-        print(_error);
-      }
+      AppLogger.error(errorMessage ?? 'Operation failed', e, stack);
       rethrow;
     } finally {
       if (isStatsLoading) {
@@ -146,12 +145,10 @@ class PurchaseProvider with ChangeNotifier {
       );
 
       return _statsFuture!;
-    } catch (e) {
+    } catch (e, stack) {
       _stats = <String, dynamic>{};
       _error = 'Failed to load purchase stats: ${e.toString()}';
-      if (kDebugMode) {
-        print(_error);
-      }
+      AppLogger.error('Failed to load purchase stats', e, stack);
       rethrow;
     }
   }

@@ -116,7 +116,7 @@ class SaleSummary extends StatelessWidget {
           child: TextFormField(
             controller: textController,
             textAlign: TextAlign.end,
-            keyboardType: TextInputType.number,
+            keyboardType: const TextInputType.numberWithOptions(decimal: true),
             decoration: InputDecoration(
               isDense: true,
               contentPadding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),

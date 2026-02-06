@@ -49,15 +49,23 @@ class Product {
   factory Product.fromMap(Map<String, dynamic> map) {
     return Product(
       id: map['Id'],
-      barcode: map['Barcode'],
-      name: map['Name'],
-      quantity: (map['Quantity'] ?? 0).toDouble(),
-      costPrice: (map['CostPrice'] ?? 0).toDouble(),
-      salePrice: (map['SalePrice'] ?? 0).toDouble(),
-      minQuantity: (map['MinQuantity'] ?? 0).toDouble(),
+      barcode: map['Barcode'] ?? '',
+      name: map['Name'] ?? 'بدون اسم',
+      quantity: _toDouble(map['Quantity']),
+      costPrice: _toDouble(map['CostPrice']),
+      salePrice: _toDouble(map['SalePrice']),
+      minQuantity: _toDouble(map['MinQuantity']),
       createdAt: map['CreatedAt'] != null ? DateTime.parse(map['CreatedAt']) : null,
       updatedAt: map['UpdatedAt'] != null ? DateTime.parse(map['UpdatedAt']) : null,
     );
+  }
+
+  static double _toDouble(dynamic value) {
+    if (value == null) return 0.0;
+    if (value is int) return value.toDouble();
+    if (value is double) return value;
+    if (value is String) return double.tryParse(value) ?? 0.0;
+    return 0.0;
   }
 
   // Convert to SaleDetail
@@ -95,4 +103,14 @@ class Product {
       updatedAt: updatedAt ?? this.updatedAt,
     );
   }
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is Product &&
+          runtimeType == other.runtimeType &&
+          id == other.id &&
+          barcode == other.barcode;
+
+  @override
+  int get hashCode => id.hashCode ^ barcode.hashCode;
 }

@@ -4,8 +4,10 @@ import 'dart:io';
 import 'package:path_provider/path_provider.dart';
 import 'package:excel/excel.dart';
 import 'package:intl/intl.dart' as intl;
+import 'package:share_plus/share_plus.dart';
 import '../../providers/product_provider.dart';
 import '../../models/product.dart';
+import '../../services/file_storage_helper.dart';
 import 'add_product_screen.dart';
 import 'product_details_screen.dart';
 
@@ -349,25 +351,24 @@ class _ProductsScreenState extends State<ProductsScreen> {
         sheet.setColumnWidth(i, 15);
       }
 
-      // Save file
-      final directory = await getApplicationDocumentsDirectory();
-      final timestamp = intl.DateFormat('yyyyMMdd_HHmmss').format(DateTime.now());
-      final filePath = '${directory.path}/products_$timestamp.xlsx';
+      // Save file using FileStorageHelper
+      final file = await FileStorageHelper.createExportFile('products', 'xlsx');
+      final filePath = file.path;
 
       final fileBytes = excel.save();
       if (fileBytes != null) {
-        final file = File(filePath);
         await file.writeAsBytes(fileBytes);
 
         if (mounted && context.mounted) {
+          final readablePath = await FileStorageHelper.getReadablePath();
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
-              content: Text('تم التصدير بنجاح\n$filePath'),
+              content: Text('تم التصدير بنجاح في:\n$readablePath/Exports'),
               duration: const Duration(seconds: 5),
               action: SnackBarAction(
-                label: 'نسخ المسار',
+                label: 'مشاركة',
                 onPressed: () {
-                  // يمكن إضافة نسخ المسار للحافظة هنا
+                  Share.shareXFiles([XFile(filePath)]);
                 },
               ),
             ),

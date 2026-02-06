@@ -4,6 +4,7 @@ import 'package:excel/excel.dart' as excel;
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 import 'package:share_plus/share_plus.dart';
+import 'file_storage_helper.dart';
 
 class ExportService {
   static final ExportService _instance = ExportService._internal();
@@ -29,9 +30,8 @@ class ExportService {
         csvContent += '${values.join(',')}\n';
       }
 
-      // Get directory for saving the file
-      final directory = await getTemporaryDirectory();
-      final file = File('${directory.path}/$fileName.csv');
+      // Get directory for saving the file (in Download/PosCashier/Exports)
+      final file = await FileStorageHelper.createExportFile(fileName, 'csv');
       
       // Write to file
       await file.writeAsString(csvContent, flush: true);
@@ -76,9 +76,8 @@ class ExportService {
         sheet.appendRow(rowData);
       }
 
-      // Save file
-      final directory = await getTemporaryDirectory();
-      final file = File('${directory.path}/$fileName.xlsx');
+      // Save file (in Download/PosCashier/Exports)
+      final file = await FileStorageHelper.createExportFile(fileName, 'xlsx');
       await file.writeAsBytes(excelFile.encode()!);
       
       return file;
@@ -144,8 +143,8 @@ class ExportService {
       );
 
       // Save the PDF file
-      final directory = await getTemporaryDirectory();
-      final file = File('${directory.path}/$fileName.pdf');
+      // Save file (in Download/PosCashier/Exports)
+      final file = await FileStorageHelper.createExportFile(fileName, 'pdf');
       await file.writeAsBytes(await pdf.save());
       
       return file;
